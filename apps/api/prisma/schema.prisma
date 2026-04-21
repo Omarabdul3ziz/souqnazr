@@ -1,0 +1,33 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Catalog — Product aggregate (see ADR 0001, plan M6/M7)
+model Product {
+  id             String   @id @db.Uuid
+  sellerId       String   @db.Uuid
+  nameAr         String
+  nameEn         String?
+  descriptionAr  String
+  descriptionEn  String?
+  brand          String
+  frameShape     String
+  frameMaterial  String
+  frameColor     String
+  gender         String
+  priceMinor     Int
+  currency       String   @default("EGP")
+  stock          Int      @default(0)
+  status         String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([sellerId])
+  @@index([status])
+  @@map("products")
+}
