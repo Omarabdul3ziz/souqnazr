@@ -26,6 +26,7 @@ export async function bootstrapApp(): Promise<{
 export async function resetState(prisma: PrismaService, redis: RedisClient): Promise<void> {
   await prisma.$transaction([
     prisma.notificationOutbox.deleteMany(),
+    prisma.productEvent.deleteMany(),
     prisma.webhookEvent.deleteMany(),
     prisma.shipment.deleteMany(),
     prisma.orderItem.deleteMany(),

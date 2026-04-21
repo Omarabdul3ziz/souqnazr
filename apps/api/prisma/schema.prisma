@@ -202,6 +202,20 @@ model ShippingFeeRule {
   @@map("shipping_fee_rules")
 }
 
+// Recommendations (ADR 0007)
+model ProductEvent {
+  id         String   @id @db.Uuid
+  viewerKind String
+  viewerId   String
+  productId  String   @db.Uuid
+  eventType  String
+  occurredAt DateTime @default(now())
+
+  @@index([viewerKind, viewerId, eventType, occurredAt])
+  @@index([productId, eventType])
+  @@map("product_events")
+}
+
 // Notifications (ADR 0006)
 model NotificationOutbox {
   id         String    @id @db.Uuid

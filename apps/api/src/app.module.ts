@@ -8,6 +8,7 @@ import { OrdersModule } from './composition/orders.module';
 import { ShippingFeesModule } from './composition/shipping-fees.module';
 import { ShippingModule } from './composition/shipping.module';
 import { NotificationsModule } from './composition/notifications.module';
+import { RecommendationsModule } from './composition/recommendations.module';
 import { HealthController } from './adapters/in/http/health/health.controller';
 import { AppErrorFilter } from './adapters/in/http/shared/app-error.filter';
 
@@ -21,6 +22,7 @@ import { AppErrorFilter } from './adapters/in/http/shared/app-error.filter';
     IdentityModule,
     CatalogModule,
     NotificationsModule,
+    RecommendationsModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: AppErrorFilter }],
