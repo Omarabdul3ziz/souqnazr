@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  ForbiddenException,
   Get,
   HttpCode,
   HttpStatus,
@@ -9,13 +10,16 @@ import {
   ParseUUIDPipe,
   Post,
   Query,
+  Req,
   UsePipes,
 } from '@nestjs/common';
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
 import { CreateProductUseCase } from '../../../../application/catalog/use-cases/create-product.use-case';
 import { GetProductUseCase } from '../../../../application/catalog/use-cases/get-product.use-case';
 import { ListSellerProductsUseCase } from '../../../../application/catalog/use-cases/list-seller-products.use-case';
 import { ZodValidationPipe } from '../shared/zod-validation.pipe';
+import { Roles } from '../identity/roles.guard';
 import { createProductSchema, type CreateProductBody } from './create-product.dto';
 import { toProductJson } from './product.serializer';
 
@@ -37,12 +41,16 @@ export class ProductController {
   ) {}
 
   @Post('products')
+  @Roles('seller')
   @HttpCode(HttpStatus.CREATED)
   @UsePipes(new ZodValidationPipe(createProductSchema))
-  @ApiOperation({ summary: 'Create a product (enters pending_moderation)' })
-  async create(@Body() body: CreateProductBody): Promise<{ id: string }> {
+  @ApiOperation({ summary: 'Create a product for the signed-in seller' })
+  async create(@Body() body: CreateProductBody, @Req() req: Request): Promise<{ id: string }> {
+    if (req.principal?.kind !== 'user') {
+      throw new ForbiddenException('seller authentication required');
+    }
     const { id } = await this.createProduct.execute({
-      sellerId: body.sellerId,
+      sellerId: req.principal.userId,
       name: compactLocalized(body.name),
       description: compactLocalized(body.description),
       frame: body.frame,

@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { FRAME_MATERIALS, FRAME_SHAPES, GENDERS } from '../../../../domain/catalog';
 
 export const createProductSchema = z.object({
-  sellerId: z.string().uuid(),
   name: z.object({
     ar: z.string().min(2),
     en: z.string().min(2).optional(),
