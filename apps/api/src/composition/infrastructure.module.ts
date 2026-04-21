@@ -4,6 +4,7 @@ import { SystemClock } from '../adapters/out/system/system-clock';
 import { UuidIdGenerator } from '../adapters/out/system/uuid-id-generator';
 import { InProcessEventBus } from '../adapters/out/events/in-process-event-bus';
 import { PrismaService } from '../adapters/out/persistence/prisma.service';
+import { RedisClient } from '../adapters/out/redis/redis.client';
 
 @Global()
 @Module({
@@ -12,7 +13,8 @@ import { PrismaService } from '../adapters/out/persistence/prisma.service';
     { provide: ID_GENERATOR, useClass: UuidIdGenerator },
     { provide: EVENT_BUS, useClass: InProcessEventBus },
     PrismaService,
+    RedisClient,
   ],
-  exports: [CLOCK, ID_GENERATOR, EVENT_BUS, PrismaService],
+  exports: [CLOCK, ID_GENERATOR, EVENT_BUS, PrismaService, RedisClient],
 })
 export class InfrastructureModule {}
