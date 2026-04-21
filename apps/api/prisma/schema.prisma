@@ -201,3 +201,24 @@ model ShippingFeeRule {
   @@id([governorate, weightBandKg])
   @@map("shipping_fee_rules")
 }
+
+// Notifications (ADR 0006)
+model NotificationOutbox {
+  id         String    @id @db.Uuid
+  eventName  String
+  eventId    String
+  channel    String
+  locale     String
+  toEmail    String?
+  toPhone    String?
+  vars       Json
+  status     String    @default("pending")
+  attempts   Int       @default(0)
+  lastError  String?
+  providerId String?
+  createdAt  DateTime  @default(now())
+  sentAt     DateTime?
+
+  @@index([status, createdAt])
+  @@map("notification_outbox")
+}
