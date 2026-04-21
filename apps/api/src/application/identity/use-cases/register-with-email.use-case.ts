@@ -10,6 +10,8 @@ import type { UserRepository } from '../ports/user-repository.port';
 import type { PasswordCredentialRepository } from '../ports/password-credential-repository.port';
 import type { PasswordHasher } from '../ports/password-hasher.port';
 import type { SessionPair, SessionStore } from '../ports/session-store.port';
+import type { MergeGuestSessionUseCase } from './merge-guest-session.use-case';
+import { MERGE_GUEST_SESSION_USE_CASE } from './tokens';
 import {
   PASSWORD_CREDENTIAL_REPOSITORY,
   PASSWORD_HASHER,
@@ -21,6 +23,7 @@ export interface RegisterWithEmailInput {
   email: string;
   password: string;
   intendedRole: 'seller';
+  guestId?: string | undefined;
 }
 
 export interface RegisterWithEmailOutput {
@@ -43,6 +46,8 @@ export class RegisterWithEmailUseCase implements UseCase<
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
     @Inject(EVENT_BUS) private readonly events: EventBus,
+    @Inject(MERGE_GUEST_SESSION_USE_CASE)
+    private readonly mergeGuest: MergeGuestSessionUseCase,
   ) {}
 
   async execute(input: RegisterWithEmailInput): Promise<RegisterWithEmailOutput> {
@@ -74,8 +79,12 @@ export class RegisterWithEmailUseCase implements UseCase<
     await this.users.save(user);
     await this.credentials.save(user.id, credential);
     await this.events.publishAll(user.pullPendingEvents());
-    const session = await this.sessions.issue({ userId: user.id, role: user.primaryRole });
 
+    if (input.guestId) {
+      await this.mergeGuest.execute({ guestId: input.guestId, userId: user.id.value });
+    }
+
+    const session = await this.sessions.issue({ userId: user.id, role: user.primaryRole });
     return { userId: user.id.value, role: user.primaryRole, session };
   }
 }

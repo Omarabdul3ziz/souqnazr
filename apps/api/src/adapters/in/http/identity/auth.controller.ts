@@ -58,12 +58,15 @@ export class AuthController {
   @ApiOperation({ summary: 'Register a new seller account with email + password' })
   async handleRegister(
     @Body() body: RegisterBody,
+    @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<{ userId: string; role: string }> {
+    const guestId = req.cookies?.[COOKIE.guest];
     const out = await this.register.execute({
       email: body.email,
       password: body.password,
       intendedRole: 'seller',
+      guestId,
     });
     setAccessCookie(res, this.config, out.session.accessToken);
     setRefreshCookie(res, this.config, out.session.refreshToken);

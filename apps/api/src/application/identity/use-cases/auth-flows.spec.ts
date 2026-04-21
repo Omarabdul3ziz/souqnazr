@@ -40,7 +40,16 @@ function subject() {
   };
   const merge = new MergeGuestSessionUseCase(guests, [guestOwner]);
 
-  const register = new RegisterWithEmailUseCase(users, creds, hasher, sessions, clock, ids, bus);
+  const register = new RegisterWithEmailUseCase(
+    users,
+    creds,
+    hasher,
+    sessions,
+    clock,
+    ids,
+    bus,
+    merge,
+  );
   const signIn = new SignInWithEmailUseCase(users, creds, hasher, sessions, merge);
   const refresh = new RefreshSessionUseCase(sessions);
 

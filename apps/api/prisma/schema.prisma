@@ -88,3 +88,90 @@ model SellerProfile {
 
   @@map("seller_profiles")
 }
+
+// Orders (ADR 0004)
+model Cart {
+  id         String     @id @db.Uuid
+  ownerKind  String
+  ownerId    String
+  updatedAt  DateTime   @updatedAt
+
+  items      CartItem[]
+
+  @@unique([ownerKind, ownerId])
+  @@map("carts")
+}
+
+model CartItem {
+  cartId          String   @db.Uuid
+  productId       String   @db.Uuid
+  quantity        Int
+  unitPriceMinor  Int
+  sellerId        String   @db.Uuid
+
+  cart Cart @relation(fields: [cartId], references: [id], onDelete: Cascade)
+
+  @@id([cartId, productId])
+  @@map("cart_items")
+}
+
+model Order {
+  id                String   @id @db.Uuid
+  buyerKind         String
+  buyerId           String
+  subtotalMinor     Int
+  shippingFeeMinor  Int
+  totalMinor        Int
+  currency          String   @default("EGP")
+  paymentMethod     String
+  status            String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  items    OrderItem[]
+  intents  PaymentIntent[]
+
+  @@index([buyerKind, buyerId])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  orderId         String @db.Uuid
+  productId       String @db.Uuid
+  sellerId        String @db.Uuid
+  quantity        Int
+  unitPriceMinor  Int
+  subtotalMinor   Int
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@id([orderId, productId])
+  @@map("order_items")
+}
+
+model PaymentIntent {
+  id                String   @id @db.Uuid
+  orderId           String   @db.Uuid
+  gateway           String
+  providerIntentId  String?
+  amountMinor       Int
+  status            String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([providerIntentId])
+  @@map("payment_intents")
+}
+
+model WebhookEvent {
+  provider        String
+  providerEventId String
+  receivedAt      DateTime @default(now())
+
+  @@id([provider, providerEventId])
+  @@map("webhook_events")
+}

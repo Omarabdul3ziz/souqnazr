@@ -30,12 +30,15 @@ import { GoogleIdentityProvider } from '../adapters/out/identity/google-identity
 import { DevIdentityProvider } from '../adapters/out/identity/dev-identity.provider';
 import { StaticIdentityProviderRegistry } from '../adapters/out/identity/identity-provider.registry';
 import { CatalogGuestDataOwner } from '../adapters/out/persistence/catalog/catalog-guest-data-owner';
+import { OrdersGuestDataOwner } from '../adapters/out/persistence/orders/orders-guest-data-owner';
+import { OrdersModule } from './orders.module';
 
 import { AuthController } from '../adapters/in/http/identity/auth.controller';
 import { PrincipalMiddleware } from '../adapters/in/http/identity/principal.middleware';
 import { RolesGuard } from '../adapters/in/http/identity/roles.guard';
 
 @Module({
+  imports: [OrdersModule],
   controllers: [AuthController],
   providers: [
     // Use cases
@@ -67,8 +70,11 @@ import { RolesGuard } from '../adapters/in/http/identity/roles.guard';
     CatalogGuestDataOwner,
     {
       provide: GUEST_DATA_OWNERS,
-      useFactory: (catalog: CatalogGuestDataOwner) => [catalog],
-      inject: [CatalogGuestDataOwner],
+      useFactory: (catalog: CatalogGuestDataOwner, orders: OrdersGuestDataOwner) => [
+        catalog,
+        orders,
+      ],
+      inject: [CatalogGuestDataOwner, OrdersGuestDataOwner],
     },
 
     // Global guard
