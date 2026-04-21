@@ -5,11 +5,21 @@ import { InfrastructureModule } from './composition/infrastructure.module';
 import { CatalogModule } from './composition/catalog.module';
 import { IdentityModule } from './composition/identity.module';
 import { OrdersModule } from './composition/orders.module';
+import { ShippingFeesModule } from './composition/shipping-fees.module';
+import { ShippingModule } from './composition/shipping.module';
 import { HealthController } from './adapters/in/http/health/health.controller';
 import { AppErrorFilter } from './adapters/in/http/shared/app-error.filter';
 
 @Module({
-  imports: [ConfigModule, InfrastructureModule, OrdersModule, IdentityModule, CatalogModule],
+  imports: [
+    ConfigModule,
+    InfrastructureModule,
+    ShippingFeesModule,
+    OrdersModule,
+    ShippingModule,
+    IdentityModule,
+    CatalogModule,
+  ],
   controllers: [HealthController],
   providers: [{ provide: APP_FILTER, useClass: AppErrorFilter }],
 })

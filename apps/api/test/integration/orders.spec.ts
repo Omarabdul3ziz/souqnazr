@@ -89,7 +89,8 @@ describe('orders integration', () => {
       .send({ paymentMethod: 'cod' })
       .expect(201);
     expect(checkout.body.paymentMethod).toBe('cod');
-    expect(checkout.body.totalMinor).toBe(2 * product.priceMinor + 5000);
+    // Default-governorate rule = 10000 piastres (seeded).
+    expect(checkout.body.totalMinor).toBe(2 * product.priceMinor + 10000);
     const orderId = checkout.body.orderId as string;
 
     // Cart should be empty post-checkout

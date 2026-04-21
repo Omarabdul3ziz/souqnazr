@@ -44,6 +44,12 @@ import { PostgresProductRepository } from '../adapters/out/persistence/catalog/p
     { provide: PAYMENT_GATEWAY_REGISTRY, useClass: StaticPaymentGatewayRegistry },
     OrdersGuestDataOwner,
   ],
-  exports: [OrdersGuestDataOwner],
+  exports: [
+    OrdersGuestDataOwner,
+    ORDER_REPOSITORY,
+    PAYMENT_INTENT_REPOSITORY,
+    WEBHOOK_EVENT_STORE,
+    MarkCodDeliveredUseCase,
+  ],
 })
 export class OrdersModule {}

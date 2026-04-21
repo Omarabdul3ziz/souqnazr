@@ -175,3 +175,29 @@ model WebhookEvent {
   @@id([provider, providerEventId])
   @@map("webhook_events")
 }
+
+// Shipping (ADR 0005)
+model Shipment {
+  id              String    @id @db.Uuid
+  orderId         String    @unique @db.Uuid
+  carrier         String
+  carrierHandle   String    @unique
+  status          String
+  codAmountMinor  Int?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  deliveredAt     DateTime?
+
+  @@index([status])
+  @@map("shipments")
+}
+
+model ShippingFeeRule {
+  governorate    String
+  weightBandKg   String
+  feeMinor       Int
+  updatedAt      DateTime @updatedAt
+
+  @@id([governorate, weightBandKg])
+  @@map("shipping_fee_rules")
+}

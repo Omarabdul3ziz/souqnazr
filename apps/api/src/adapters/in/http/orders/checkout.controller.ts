@@ -15,7 +15,10 @@ import { CheckoutUseCase } from '../../../../application/orders/use-cases/checko
 import { ZodValidationPipe } from '../shared/zod-validation.pipe';
 import { ownerFromPrincipal } from './principal-to-owner';
 
-const bodySchema = z.object({ paymentMethod: z.enum(['cod', 'online']) });
+const bodySchema = z.object({
+  paymentMethod: z.enum(['cod', 'online']),
+  shippingAddress: z.object({ governorate: z.string().min(2) }).optional(),
+});
 type CheckoutBody = z.infer<typeof bodySchema>;
 
 @ApiTags('checkout')
@@ -29,7 +32,10 @@ export class CheckoutController {
   @ApiOperation({ summary: 'Create an Order from the current cart' })
   async placeOrder(@Body() body: CheckoutBody, @Req() req: Request) {
     const buyer = ownerFromPrincipal(req);
-    const out = await this.checkout.execute({ buyer, paymentMethod: body.paymentMethod });
-    return out;
+    return this.checkout.execute({
+      buyer,
+      paymentMethod: body.paymentMethod,
+      ...(body.shippingAddress ? { shippingAddress: body.shippingAddress } : {}),
+    });
   }
 }

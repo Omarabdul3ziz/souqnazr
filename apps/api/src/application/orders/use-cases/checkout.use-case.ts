@@ -11,6 +11,8 @@ import type { CartRepository } from '../ports/cart-repository.port';
 import type { OrderRepository } from '../ports/order-repository.port';
 import type { PaymentIntentRepository } from '../ports/payment-intent-repository.port';
 import type { IntentHandle, PaymentGatewayRegistry } from '../ports/payment-gateway.port';
+import type { ShippingFeeRepository } from '../../shipping/ports/shipping-fee-repository.port';
+import { SHIPPING_FEE_REPOSITORY } from '../../shipping/tokens';
 import {
   CART_REPOSITORY,
   ORDER_REPOSITORY,
@@ -18,18 +20,19 @@ import {
   PAYMENT_INTENT_REPOSITORY,
 } from '../tokens';
 
-// Plan 0004 notes: flat EGP 50 shipping until plan 0005 lands.
-const FLAT_SHIPPING_MINOR = 5000;
+const FLAT_FALLBACK_MINOR = 10000;
 
 export interface CheckoutInput {
   buyer: OwnerId;
   paymentMethod: 'cod' | 'online';
+  shippingAddress?: { governorate: string };
 }
 
 export interface CheckoutOutput {
   orderId: string;
   paymentIntentId: string;
   totalMinor: number;
+  shippingFeeMinor: number;
   paymentMethod: 'cod' | 'online';
   intentHandle: IntentHandle | null;
 }
@@ -41,6 +44,7 @@ export class CheckoutUseCase implements UseCase<CheckoutInput, CheckoutOutput> {
     @Inject(ORDER_REPOSITORY) private readonly orders: OrderRepository,
     @Inject(PAYMENT_INTENT_REPOSITORY) private readonly intents: PaymentIntentRepository,
     @Inject(PAYMENT_GATEWAY_REGISTRY) private readonly gateways: PaymentGatewayRegistry,
+    @Inject(SHIPPING_FEE_REPOSITORY) private readonly shippingFees: ShippingFeeRepository,
     @Inject(CLOCK) private readonly clock: Clock,
     @Inject(ID_GENERATOR) private readonly ids: IdGenerator,
     @Inject(EVENT_BUS) private readonly events: EventBus,
@@ -55,6 +59,11 @@ export class CheckoutUseCase implements UseCase<CheckoutInput, CheckoutOutput> {
       throw new ConflictError('cart is empty');
     }
     const now = this.clock.now();
+
+    const governorate = input.shippingAddress?.governorate ?? 'default';
+    const shippingFeeMinor =
+      (await this.shippingFees.lookup({ governorate, weightBandKg: '0-1' })) ?? FLAT_FALLBACK_MINOR;
+
     const order = Order.place({
       id: this.ids.next(),
       buyer: input.buyer,
@@ -64,7 +73,7 @@ export class CheckoutUseCase implements UseCase<CheckoutInput, CheckoutOutput> {
         quantity: i.quantity,
         unitPriceMinor: i.unitPriceMinor,
       })),
-      shippingFeeMinor: FLAT_SHIPPING_MINOR,
+      shippingFeeMinor,
       paymentMethod: input.paymentMethod,
       now,
     });
@@ -88,7 +97,6 @@ export class CheckoutUseCase implements UseCase<CheckoutInput, CheckoutOutput> {
       });
       intent.attachProviderIntentId(handle.providerIntentId, now);
     } else {
-      // COD: synthetic provider intent id.
       intent.attachProviderIntentId(`cod:${order.snapshot().id}`, now);
     }
 
@@ -102,6 +110,7 @@ export class CheckoutUseCase implements UseCase<CheckoutInput, CheckoutOutput> {
       orderId: order.snapshot().id,
       paymentIntentId: intent.snapshot().id,
       totalMinor: order.totalMinor,
+      shippingFeeMinor,
       paymentMethod: input.paymentMethod,
       intentHandle: handle,
     };
