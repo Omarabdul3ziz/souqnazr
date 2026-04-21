@@ -31,3 +31,60 @@ model Product {
   @@index([status])
   @@map("products")
 }
+
+// Identity (ADR 0003)
+model User {
+  id            String    @id @db.Uuid
+  primaryEmail  String?   @unique
+  primaryRole   String
+  deletedAt     DateTime?
+  purgeAfter    DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  identities          UserIdentity[]
+  passwordCredential  PasswordCredential?
+  sellerProfile       SellerProfile?
+
+  @@map("users")
+}
+
+model UserIdentity {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @db.Uuid
+  provider     String
+  externalId   String
+  emailAtLink  String?
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, externalId])
+  @@index([userId])
+  @@map("user_identities")
+}
+
+model PasswordCredential {
+  userId    String   @id @db.Uuid
+  algo      String
+  hash      String
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("password_credentials")
+}
+
+model SellerProfile {
+  id          String   @id @db.Uuid
+  userId      String   @unique @db.Uuid
+  storeName   String
+  storeSlug   String   @unique
+  status      String   @default("active")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("seller_profiles")
+}
