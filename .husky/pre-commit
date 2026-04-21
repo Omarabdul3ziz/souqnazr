@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+# Ensure mise-managed Node / pnpm are on PATH when hook runs outside a shell
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise activate bash --shims)" 2>/dev/null || true
+fi
+if [ -x "$HOME/.local/share/mise/installs/node/25.2.1/bin/pnpm" ]; then
+  export PATH="$HOME/.local/share/mise/installs/node/25.2.1/bin:$PATH"
+fi
+
+pnpm exec lint-staged
