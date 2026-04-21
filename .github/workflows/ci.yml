@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, master]
+
+env:
+  DATABASE_URL: postgresql://souqnazr:souqnazr_dev@localhost:5432/souqnazr_dev?schema=public
+  REDIS_URL: redis://localhost:6379
+  NODE_ENV: test
+
+jobs:
+  checks:
+    name: typecheck + lint + boundaries + unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter '@souqnazr/api' exec prisma generate
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: pnpm exec prettier --check .
+      - run: pnpm depcruise
+      - run: pnpm test
+
+  integration:
+    name: integration (Postgres)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: souqnazr
+          POSTGRES_PASSWORD: souqnazr_dev
+          POSTGRES_DB: souqnazr_dev
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U souqnazr -d souqnazr_dev"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter '@souqnazr/api' exec prisma migrate deploy
+      - run: pnpm --filter '@souqnazr/api' build
