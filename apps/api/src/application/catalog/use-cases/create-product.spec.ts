@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CreateProductUseCase } from './create-product.use-case';
 import { InMemoryProductRepository } from '../__testing__/in-memory-product-repository';
 import { FixedClock, RecordingEventBus, SequenceIdGenerator } from '../__testing__/fakes';
+import { NullSubscriptionRepository, OffFeatureFlags } from '../__testing__/monetization-fakes';
 import { ValidationError } from '../../shared/errors';
 
 function subject() {
@@ -9,7 +10,9 @@ function subject() {
   const clock = new FixedClock(new Date('2026-04-20T12:00:00Z'));
   const ids = new SequenceIdGenerator();
   const bus = new RecordingEventBus();
-  const uc = new CreateProductUseCase(repo, clock, ids, bus);
+  const flags = new OffFeatureFlags();
+  const subs = new NullSubscriptionRepository();
+  const uc = new CreateProductUseCase(repo, clock, ids, bus, flags, subs);
   return { uc, repo, bus };
 }
 

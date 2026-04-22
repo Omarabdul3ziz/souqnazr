@@ -3,6 +3,7 @@ import { GetProductUseCase } from './get-product.use-case';
 import { CreateProductUseCase } from './create-product.use-case';
 import { InMemoryProductRepository } from '../__testing__/in-memory-product-repository';
 import { FixedClock, RecordingEventBus, SequenceIdGenerator } from '../__testing__/fakes';
+import { NullSubscriptionRepository, OffFeatureFlags } from '../__testing__/monetization-fakes';
 import { NotFoundError } from '../../shared/errors';
 
 function subject() {
@@ -12,7 +13,14 @@ function subject() {
   const bus = new RecordingEventBus();
   return {
     repo,
-    create: new CreateProductUseCase(repo, clock, ids, bus),
+    create: new CreateProductUseCase(
+      repo,
+      clock,
+      ids,
+      bus,
+      new OffFeatureFlags(),
+      new NullSubscriptionRepository(),
+    ),
     get: new GetProductUseCase(repo),
   };
 }

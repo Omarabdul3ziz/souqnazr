@@ -38,6 +38,15 @@ describe('auth + catalog integration', () => {
     expect(me.body.kind).toBe('user');
     expect(me.body.role).toBe('seller');
 
+    // Subscription gate (ADR 0008) is on by default — pick the cheapest tier.
+    const tiers = await request(server).get('/subscription-tiers').expect(200);
+    const tier = (tiers.body.items as Array<{ id: string }>)[0];
+    await request(server)
+      .post('/seller/subscription')
+      .set('Cookie', cookies)
+      .send({ tierId: tier.id })
+      .expect(201);
+
     const create = await request(server)
       .post('/products')
       .set('Cookie', cookies)

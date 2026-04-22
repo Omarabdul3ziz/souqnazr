@@ -202,6 +202,77 @@ model ShippingFeeRule {
   @@map("shipping_fee_rules")
 }
 
+// Monetization (ADR 0008)
+model FeatureFlag {
+  key       String   @id
+  enabled   Boolean  @default(false)
+  payload   Json?
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+
+  @@map("feature_flags")
+}
+
+model SubscriptionTier {
+  id         String   @id @db.Uuid
+  name       String   @unique
+  priceMinor Int
+  currency   String   @default("EGP")
+  limits     Json
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  subscriptions Subscription[]
+
+  @@map("subscription_tiers")
+}
+
+model Subscription {
+  id                 String    @id @db.Uuid
+  sellerId           String    @unique @db.Uuid
+  tierId             String    @db.Uuid
+  status             String    @default("active")
+  currentPeriodStart DateTime  @default(now())
+  currentPeriodEnd   DateTime?
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+
+  tier SubscriptionTier @relation(fields: [tierId], references: [id])
+
+  @@index([status])
+  @@map("subscriptions")
+}
+
+model CommissionRule {
+  id             String   @id @db.Uuid
+  scope          String
+  scopeId        String?
+  rateBasisPoints Int
+  validFrom      DateTime @default(now())
+  validTo        DateTime?
+  createdAt      DateTime @default(now())
+
+  @@index([scope, scopeId])
+  @@map("commission_rules")
+}
+
+model CommissionLedgerEntry {
+  id                String   @id @db.Uuid
+  orderId           String   @db.Uuid
+  sellerId          String   @db.Uuid
+  grossMinor        Int
+  commissionMinor   Int
+  netMinor          Int
+  rateBasisPoints   Int
+  createdAt         DateTime @default(now())
+  releasedAt        DateTime?
+
+  @@index([sellerId])
+  @@index([orderId])
+  @@map("commission_ledger")
+}
+
 // Recommendations (ADR 0007)
 model ProductEvent {
   id         String   @id @db.Uuid
