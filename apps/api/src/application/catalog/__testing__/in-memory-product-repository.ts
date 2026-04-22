@@ -20,6 +20,14 @@ export class InMemoryProductRepository implements ProductRepository {
     };
   }
 
+  async listActive(page: Page): Promise<Paginated<Product>> {
+    const all = Array.from(this.store.values()).filter((p) => p.status === 'active');
+    return {
+      items: all.slice(page.offset, page.offset + page.limit),
+      total: all.length,
+    };
+  }
+
   size(): number {
     return this.store.size;
   }

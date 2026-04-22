@@ -14,4 +14,5 @@ export interface ProductRepository {
   save(product: Product): Promise<void>;
   findById(id: ProductId): Promise<Product | null>;
   listBySeller(sellerId: string, page: Page): Promise<Paginated<Product>>;
+  listActive(page: Page): Promise<Paginated<Product>>;
 }

@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  background: #f7f8fc;
+  color: #121826;
+}
+
+html[dir='rtl'] body {
+  font-family: 'Noto Sans Arabic', 'Tajawal', 'Segoe UI', system-ui, sans-serif;
+}
+
+a {
+  color: inherit;
+}
+
+/* Icons that imply direction flip in RTL */
+html[dir='rtl'] [data-rtl-flip] {
+  transform: scaleX(-1);
+}

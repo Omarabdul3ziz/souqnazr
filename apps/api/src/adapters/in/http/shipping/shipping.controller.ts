@@ -83,6 +83,33 @@ export class ShippingController {
     });
   }
 
+  @Get('seller/orders')
+  @Roles('seller')
+  @ApiOperation({ summary: 'List orders that contain items from the signed-in seller' })
+  async sellerOrders(@Req() req: Request) {
+    if (req.principal?.kind !== 'user') throw new UnauthorizedException();
+    const sellerId = req.principal.userId;
+    const rows = await this.prisma.orderItem.findMany({
+      where: { sellerId },
+      include: { order: true },
+    });
+    const seen = new Set<string>();
+    const orders = [];
+    for (const row of rows) {
+      if (seen.has(row.orderId)) continue;
+      seen.add(row.orderId);
+      orders.push({
+        id: row.order.id,
+        status: row.order.status,
+        totalMinor: row.order.totalMinor,
+        paymentMethod: row.order.paymentMethod,
+        createdAt: row.order.createdAt.toISOString(),
+      });
+    }
+    orders.sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    return { items: orders };
+  }
+
   @Get('orders/:id')
   @ApiOperation({ summary: 'Get an order the caller owns (buyer or seller of any line)' })
   async getOrder(

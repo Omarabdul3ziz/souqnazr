@@ -38,4 +38,18 @@ export class PostgresProductRepository implements ProductRepository {
     ]);
     return { items: rows.map(toDomain), total };
   }
+
+  async listActive(page: Page): Promise<Paginated<Product>> {
+    const where = { status: 'active' };
+    const [rows, total] = await Promise.all([
+      this.prisma.product.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: page.limit,
+        skip: page.offset,
+      }),
+      this.prisma.product.count({ where }),
+    ]);
+    return { items: rows.map(toDomain), total };
+  }
 }

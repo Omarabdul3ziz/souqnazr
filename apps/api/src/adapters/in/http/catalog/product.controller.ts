@@ -18,6 +18,7 @@ import type { Request } from 'express';
 import { CreateProductUseCase } from '../../../../application/catalog/use-cases/create-product.use-case';
 import { GetProductUseCase } from '../../../../application/catalog/use-cases/get-product.use-case';
 import { ListSellerProductsUseCase } from '../../../../application/catalog/use-cases/list-seller-products.use-case';
+import { ListActiveProductsUseCase } from '../../../../application/catalog/use-cases/list-active-products.use-case';
 import { ZodValidationPipe } from '../shared/zod-validation.pipe';
 import { Roles } from '../identity/roles.guard';
 import { createProductSchema, type CreateProductBody } from './create-product.dto';
@@ -38,6 +39,8 @@ export class ProductController {
     @Inject(GetProductUseCase) private readonly getProduct: GetProductUseCase,
     @Inject(ListSellerProductsUseCase)
     private readonly listSellerProducts: ListSellerProductsUseCase,
+    @Inject(ListActiveProductsUseCase)
+    private readonly listActiveProducts: ListActiveProductsUseCase,
   ) {}
 
   @Post('products')
@@ -58,6 +61,16 @@ export class ProductController {
       stock: body.stock,
     });
     return { id };
+  }
+
+  @Get('products')
+  @ApiOperation({ summary: 'List all active products (public)' })
+  async list(@Query('limit') limit?: string, @Query('offset') offset?: string) {
+    const result = await this.listActiveProducts.execute({
+      limit: Math.min(Math.max(Number(limit ?? 20), 1), 100),
+      offset: Math.max(Number(offset ?? 0), 0),
+    });
+    return { items: result.items.map(toProductJson), total: result.total };
   }
 
   @Get('products/:id')
