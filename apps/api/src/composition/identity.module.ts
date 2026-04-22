@@ -35,6 +35,7 @@ import { OrdersModule } from './orders.module';
 
 import { AuthController } from '../adapters/in/http/identity/auth.controller';
 import { PrincipalMiddleware } from '../adapters/in/http/identity/principal.middleware';
+import { LocaleMiddleware } from '../adapters/in/http/shared/locale.middleware';
 import { RolesGuard } from '../adapters/in/http/identity/roles.guard';
 
 @Module({
@@ -83,6 +84,6 @@ import { RolesGuard } from '../adapters/in/http/identity/roles.guard';
 })
 export class IdentityModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(PrincipalMiddleware).forRoutes('*');
+    consumer.apply(PrincipalMiddleware, LocaleMiddleware).forRoutes('*');
   }
 }

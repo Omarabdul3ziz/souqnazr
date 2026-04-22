@@ -9,9 +9,13 @@ import { OUTBOX_REPOSITORY } from '../application/notifications/tokens';
 import type { OutboxRepository } from '../application/notifications/ports/outbox-repository.port';
 import { PrismaService } from '../adapters/out/persistence/prisma.service';
 
+import type { Locale } from '../shared/i18n/locale';
+import { isLocale } from '../shared/i18n/locale';
+
 interface Recipient {
   email: string | null;
   phone: string | null;
+  locale: Locale;
 }
 
 @Injectable()
@@ -80,15 +84,23 @@ export class NotificationsSubscribers implements OnModuleInit {
   }
 
   private async buyerRecipient(kind: string, id: string): Promise<Recipient> {
-    if (kind !== 'user') return { email: null, phone: null };
+    if (kind !== 'user') return { email: null, phone: null, locale: 'ar' };
     const u = await this.prisma.user.findUnique({ where: { id } });
-    return { email: u?.primaryEmail ?? null, phone: null };
+    return {
+      email: u?.primaryEmail ?? null,
+      phone: null,
+      locale: isLocale(u?.locale) ? (u!.locale as Locale) : 'ar',
+    };
   }
 
   private async usersRecipients(ids: string[]): Promise<Recipient[]> {
     if (ids.length === 0) return [];
     const users = await this.prisma.user.findMany({ where: { id: { in: ids } } });
-    return users.map((u) => ({ email: u.primaryEmail, phone: null }));
+    return users.map((u) => ({
+      email: u.primaryEmail,
+      phone: null,
+      locale: isLocale(u.locale) ? (u.locale as Locale) : 'ar',
+    }));
   }
 
   private async enqueue(
@@ -104,7 +116,7 @@ export class NotificationsSubscribers implements OnModuleInit {
         eventName,
         eventId,
         channel,
-        locale: 'ar',
+        locale: recipient.locale,
         toEmail: recipient.email,
         toPhone: recipient.phone,
         vars,

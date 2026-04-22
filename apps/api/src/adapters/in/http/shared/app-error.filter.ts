@@ -5,7 +5,7 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
-import type { Response } from 'express';
+import type { Request, Response } from 'express';
 import {
   AppError,
   ConflictError,
@@ -13,18 +13,25 @@ import {
   NotFoundError,
   ValidationError,
 } from '../../../../application/shared/errors';
+import { ERROR_MESSAGES_AR } from '../../../../shared/i18n/error-messages';
 
 @Catch(AppError)
 export class AppErrorFilter implements ExceptionFilter {
   private readonly logger = new Logger(AppErrorFilter.name);
 
   catch(error: AppError, host: ArgumentsHost): void {
-    const response = host.switchToHttp().getResponse<Response>();
+    const http = host.switchToHttp();
+    const response = http.getResponse<Response>();
+    const request = http.getRequest<Request>();
     const status = this.statusFor(error);
     if (status >= 500) this.logger.error(error.message, error.stack);
+    const locale = request.locale ?? 'ar';
+    const fallbackAr = ERROR_MESSAGES_AR[error.code] ?? error.message;
     response.status(status).json({
       code: error.code,
-      message: error.message,
+      message: locale === 'ar' ? fallbackAr : error.message,
+      messageEn: error.message,
+      messageAr: fallbackAr,
     });
   }
 

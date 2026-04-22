@@ -5,6 +5,7 @@ import {
   HttpCode,
   HttpStatus,
   Inject,
+  Patch,
   Post,
   Query,
   Req,
@@ -12,6 +13,11 @@ import {
   UnauthorizedException,
   UsePipes,
 } from '@nestjs/common';
+import { z } from 'zod';
+import { PrismaService } from '../../../out/persistence/prisma.service';
+
+const localeBody = z.object({ locale: z.enum(['ar', 'en']) });
+type LocaleBody = z.infer<typeof localeBody>;
 import { ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import { ConfigService } from '../../../../shared/config/config.service';
@@ -50,6 +56,7 @@ export class AuthController {
     private readonly requestDeletion: RequestAccountDeletionUseCase,
     @Inject(ExportMyDataUseCase) private readonly exportData: ExportMyDataUseCase,
     @Inject(ConfigService) private readonly config: ConfigService,
+    @Inject(PrismaService) private readonly prisma: PrismaService,
   ) {}
 
   @Post('register')
@@ -124,8 +131,23 @@ export class AuthController {
   @ApiOperation({ summary: 'Return the current principal' })
   handleMe(@Req() req: Request) {
     const p = req.principal;
-    if (!p) return { kind: 'guest', guestId: null };
-    return p;
+    if (!p) return { kind: 'guest', guestId: null, locale: req.locale ?? 'ar' };
+    return { ...p, locale: req.locale ?? 'ar' };
+  }
+
+  @Patch('me/locale')
+  @Roles()
+  @ApiOperation({ summary: 'Update the current user locale preference' })
+  async setLocale(
+    @Body(new ZodValidationPipe(localeBody)) body: LocaleBody,
+    @Req() req: Request,
+  ): Promise<{ locale: 'ar' | 'en' }> {
+    if (req.principal?.kind !== 'user') throw new UnauthorizedException();
+    await this.prisma.user.update({
+      where: { id: req.principal.userId },
+      data: { locale: body.locale },
+    });
+    return { locale: body.locale };
   }
 
   @Get('google/start')

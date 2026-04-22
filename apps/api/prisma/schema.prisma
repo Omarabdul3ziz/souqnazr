@@ -37,6 +37,7 @@ model User {
   id            String    @id @db.Uuid
   primaryEmail  String?   @unique
   primaryRole   String
+  locale        String    @default("ar")
   deletedAt     DateTime?
   purgeAfter    DateTime?
   createdAt     DateTime  @default(now())
